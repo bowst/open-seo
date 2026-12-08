@@ -3,9 +3,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
-import { ConfirmDialog } from "@/client/components/ConfirmDialog";
 import { useAppForm } from "@/client/components/form/useAppForm";
+import { ConfirmAction } from "@/client/components/optic";
 import { Button } from "@/client/components/ui/button";
+import { Checkbox } from "@/client/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -14,6 +15,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/client/components/ui/dialog";
+import {
+  Field,
+  FieldContent,
+  FieldError,
+  FieldLabel,
+} from "@/client/components/ui/field";
+import { Textarea } from "@/client/components/ui/textarea";
+import { getFieldError } from "@/client/lib/forms";
 import { reportTemplatesQueryKey } from "@/client/features/reports/shared";
 import { listReportTemplates } from "@/serverFunctions/reportTemplates";
 import { startReportRun } from "@/serverFunctions/reportRuns";
@@ -133,9 +142,10 @@ export function RunReportDialog({
 
   if (pending) {
     return (
-      <ConfirmDialog
+      <ConfirmAction
         title="Run this report?"
         confirmLabel="Run report"
+        tone="default"
         pending={startMutation.isPending}
         onClose={() => setPending(null)}
         onConfirm={() => startMutation.mutate(pending)}
@@ -148,7 +158,7 @@ export function RunReportDialog({
         {pending.creditBudget === "0"
           ? "It uses free sources only."
           : `It may spend up to ${Number(pending.creditBudget).toLocaleString()} OpenSEO credits.`}
-      </ConfirmDialog>
+      </ConfirmAction>
     );
   }
 
@@ -205,12 +215,41 @@ export function RunReportDialog({
                 </form.AppField>
                 <form.AppField name="lighthouse">
                   {(field) => (
-                    <field.CheckboxField label="Run Lighthouse on a sample of pages (adds several minutes)" />
+                    <Field orientation="horizontal">
+                      <Checkbox
+                        id="run-report-lighthouse"
+                        name={field.name}
+                        checked={field.state.value}
+                        onCheckedChange={(checked) =>
+                          field.handleChange(checked)
+                        }
+                      />
+                      <FieldContent>
+                        <FieldLabel htmlFor="run-report-lighthouse">
+                          Run Lighthouse on a sample of pages (adds several
+                          minutes)
+                        </FieldLabel>
+                      </FieldContent>
+                    </Field>
                   )}
                 </form.AppField>
                 <form.AppField name="renderJavaScript">
                   {(field) => (
-                    <field.CheckboxField label="Render JavaScript (slower, max 1,000 pages)" />
+                    <Field orientation="horizontal">
+                      <Checkbox
+                        id="run-report-render-js"
+                        name={field.name}
+                        checked={field.state.value}
+                        onCheckedChange={(checked) =>
+                          field.handleChange(checked)
+                        }
+                      />
+                      <FieldContent>
+                        <FieldLabel htmlFor="run-report-render-js">
+                          Render JavaScript (slower, max 1,000 pages)
+                        </FieldLabel>
+                      </FieldContent>
+                    </Field>
                   )}
                 </form.AppField>
               </div>
@@ -236,13 +275,29 @@ export function RunReportDialog({
             </form.AppField>
 
             <form.AppField name="focus">
-              {(field) => (
-                <field.TextareaField
-                  label="Focus (optional)"
-                  className="h-24"
-                  placeholder="Seed keywords, competitors to compare, pages or questions to cover."
-                />
-              )}
+              {(field) => {
+                const error = getFieldError(field.state.meta.errors);
+                return (
+                  <Field data-invalid={error ? true : undefined}>
+                    <FieldLabel htmlFor="run-report-focus">
+                      Focus (optional)
+                    </FieldLabel>
+                    <Textarea
+                      id="run-report-focus"
+                      name={field.name}
+                      className="h-24"
+                      placeholder="Seed keywords, competitors to compare, pages or questions to cover."
+                      value={field.state.value}
+                      onChange={(event) =>
+                        field.handleChange(event.target.value)
+                      }
+                      onBlur={field.handleBlur}
+                      aria-invalid={error ? true : undefined}
+                    />
+                    {error ? <FieldError>{error}</FieldError> : null}
+                  </Field>
+                );
+              }}
             </form.AppField>
 
             <DialogFooter>
