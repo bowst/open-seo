@@ -11,16 +11,9 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/client/components/ui/dialog";
-import {
-  Field,
-  FieldContent,
-  FieldError,
-  FieldLabel,
-} from "@/client/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/client/components/ui/field";
 import { Textarea } from "@/client/components/ui/textarea";
 import { getFieldError } from "@/client/lib/forms";
 import { reportTemplatesQueryKey } from "@/client/features/reports/shared";
@@ -172,12 +165,12 @@ export function RunReportDialog({
       <DialogContent showCloseButton={false} className="sm:max-w-xl">
         <form.AppForm>
           <form.Form className="flex flex-col gap-4">
-            <DialogHeader>
+            <div className="flex flex-col gap-2">
               <DialogTitle>Run report</DialogTitle>
               <DialogDescription>
                 Claude Code writes it from a template and saves it here.
               </DialogDescription>
-            </DialogHeader>
+            </div>
 
             <form.AppField name="templateId">
               {(field) => (
@@ -215,7 +208,7 @@ export function RunReportDialog({
                 </form.AppField>
                 <form.AppField name="lighthouse">
                   {(field) => (
-                    <Field orientation="horizontal">
+                    <Field className="flex-row items-center *:w-auto">
                       <Checkbox
                         id="run-report-lighthouse"
                         name={field.name}
@@ -224,18 +217,17 @@ export function RunReportDialog({
                           field.handleChange(checked)
                         }
                       />
-                      <FieldContent>
-                        <FieldLabel htmlFor="run-report-lighthouse">
-                          Run Lighthouse on a sample of pages (adds several
-                          minutes)
-                        </FieldLabel>
-                      </FieldContent>
+
+                      <FieldLabel htmlFor="run-report-lighthouse">
+                        Run Lighthouse on a sample of pages (adds several
+                        minutes)
+                      </FieldLabel>
                     </Field>
                   )}
                 </form.AppField>
                 <form.AppField name="renderJavaScript">
                   {(field) => (
-                    <Field orientation="horizontal">
+                    <Field className="flex-row items-center *:w-auto">
                       <Checkbox
                         id="run-report-render-js"
                         name={field.name}
@@ -244,11 +236,10 @@ export function RunReportDialog({
                           field.handleChange(checked)
                         }
                       />
-                      <FieldContent>
-                        <FieldLabel htmlFor="run-report-render-js">
-                          Render JavaScript (slower, max 1,000 pages)
-                        </FieldLabel>
-                      </FieldContent>
+
+                      <FieldLabel htmlFor="run-report-render-js">
+                        Render JavaScript (slower, max 1,000 pages)
+                      </FieldLabel>
                     </Field>
                   )}
                 </form.AppField>
@@ -300,12 +291,12 @@ export function RunReportDialog({
               }}
             </form.AppField>
 
-            <DialogFooter>
+            <div className="-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t border-border bg-muted/50 p-4 sm:flex-row sm:justify-end">
               <Button type="button" variant="ghost" onClick={onClose}>
                 Cancel
               </Button>
               <form.SubmitButton>Continue</form.SubmitButton>
-            </DialogFooter>
+            </div>
           </form.Form>
         </form.AppForm>
       </DialogContent>
