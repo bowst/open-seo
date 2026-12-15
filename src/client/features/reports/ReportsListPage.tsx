@@ -30,7 +30,7 @@ import { listReports, type ReportListItem } from "@/serverFunctions/reports";
 import { REPORT_APP_LIST_LIMIT } from "@/types/schemas/reports";
 import { DeleteReportDialog } from "./dialogs";
 import { fullDate, reportKind } from "./format";
-import { ReportsLoading, ReportsStart } from "./ListStates";
+import { ReportsStart } from "./ListStates";
 import { RetryButton } from "./parts";
 import { ReportRunsPanel, useReportRuns } from "./ReportRunsPanel";
 import { RunReportDialog } from "./RunReportDialog";
@@ -60,9 +60,7 @@ export function ReportsListPage({ projectId }: { projectId: string }) {
   const runner = useReportRuns(projectId).data?.runner;
 
   let body;
-  if (reportsQuery.isPending) {
-    body = <ReportsLoading />;
-  } else if (!reports) {
+  if (!reports && !reportsQuery.isPending) {
     body = (
       <Panel>
         <SectionMessage
@@ -80,13 +78,14 @@ export function ReportsListPage({ projectId }: { projectId: string }) {
         </SectionMessage>
       </Panel>
     );
-  } else if (reports.length === 0) {
+  } else if (reports?.length === 0) {
     body = <ReportsStart projectId={projectId} />;
   } else {
     body = (
       <ReportsPanel
         projectId={projectId}
-        reports={reports}
+        reports={reports ?? []}
+        loading={reportsQuery.isPending}
         refetchError={reportsQuery.isError ? reportsQuery.error : null}
         refetching={reportsQuery.isFetching}
         onRetry={() => void reportsQuery.refetch()}
@@ -161,6 +160,7 @@ const sorters: Record<
 function ReportsPanel({
   projectId,
   reports,
+  loading,
   refetchError,
   refetching,
   onRetry,
@@ -168,6 +168,7 @@ function ReportsPanel({
 }: {
   projectId: string;
   reports: ReportListItem[];
+  loading: boolean;
   refetchError: unknown;
   refetching: boolean;
   onRetry: () => void;
@@ -206,7 +207,8 @@ function ReportsPanel({
     {
       id: "title",
       header: "Title",
-      width: "minmax(240px, 1fr)",
+      // Narrow enough that Title, Updated and the actions fit a phone.
+      width: "minmax(120px, 1fr)",
       sortable: true,
       cell: (report) => (
         <span className="o-rp-title">
@@ -266,7 +268,7 @@ function ReportsPanel({
     {
       id: "updated",
       header: "Updated",
-      width: "128px",
+      width: "112px",
       align: "end",
       sortable: true,
       cell: (report) => (
@@ -287,15 +289,22 @@ function ReportsPanel({
         id="reports-title"
         title="All reports"
         count={
-          filtered
-            ? `${fmtInt(rows.length)} of ${fmtInt(reports.length)}`
-            : fmtInt(reports.length)
+          loading
+            ? undefined
+            : filtered
+              ? `${fmtInt(rows.length)} of ${fmtInt(reports.length)}`
+              : fmtInt(reports.length)
         }
       >
         {reports.length > FILTER_FROM ? (
           <FilterField value={query} onChange={setQuery} />
         ) : null}
       </PanelHead>
+      {loading ? (
+        <p className="o-sr" role="status">
+          Loading reports
+        </p>
+      ) : null}
       {refetchError ? (
         <div className="o-error-strip" role="alert">
           <WarningIcon aria-hidden />
@@ -306,7 +315,7 @@ function ReportsPanel({
           <RetryButton pending={refetching} onClick={onRetry} />
         </div>
       ) : null}
-      {rows.length === 0 ? (
+      {!loading && rows.length === 0 ? (
         <SectionMessage
           icon={MagnifyingGlassMinusIcon}
           title={`No reports match “${query.trim()}”`}
@@ -323,6 +332,7 @@ function ReportsPanel({
         />
       ) : (
         <DataGrid
+          loading={loading ? 5 : false}
           label="Reports"
           columns={columns}
           rows={rows}
